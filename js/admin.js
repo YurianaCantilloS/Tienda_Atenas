@@ -1229,43 +1229,6 @@ function graficaCategorias(pedidos) {
    AJUSTES
    ══════════════════════════════════════════════ */
 
-function leerAjustes() {
-  try { return JSON.parse(localStorage.getItem('atenas_ajustes') || '{}'); }
-  catch { return {}; }
-}
-
-/* Traído del ERP (Atenas Acounts/frontend/assets/js/app.js:59)
-   → ya existe, no hay que crear nada en Cloudinary */
-const CLOUDINARY = {
-  cloudName: 'wf9vrurd',
-  uploadPreset: 'preset_productos'
-};
-
-/* Datos de GitHub para subir las fotos (los llena el desarrollador).
-   El link público se sirve por jsDelivr:
-   https://cdn.jsdelivr.net/gh/OWNER/REPO@BRANCH/CARPETA/archivo.jpg
-   El TOKEN debe ser un "fine-grained token" con permiso contents:write
-   SOLO sobre este repositorio. */
-const GITHUB = {
-  owner: 'YurianaCantilloS',
-  repo: 'tienda-imagenes',
-  branch: 'main',
-  path: 'imagenes',
-  token: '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'
-};
-
-function ajustes() {
-  const a = leerAjustes();
-  return {
-    nombre: a.nombre || '', ciudad: a.ciudad || '', telefono: a.telefono || '',
-    whatsapp: a.whatsapp || '', instagram: a.instagram || '',
-    cloudinary: { ...CLOUDINARY },
-    github: { ...GITHUB }
-  };
-}
-
-/* La configuración de subida de fotos vive fija en js/config.js.
-   Aquí solo cargamos lo que sí cambia la usuaria. */
 function cargarAjustes() {
   cargarApariencia();
   cargarLinks();
@@ -1316,7 +1279,7 @@ async function cargarApariencia() {
   /* Lo que hay guardado ahora mismo en la base de datos */
   const hoy = { ...APARIENCIA_DEF, ...(fila || {}) };
 
-  const a = { ...hoy, ...leerApariencia() };
+  const a = fila ? hoy : leerApariencia();
 
   document.getElementById('ap-banner-url').value        = a.banner_url || '';
   document.getElementById('ap-banner-activo').checked   = a.banner_activo !== false;
@@ -1426,13 +1389,13 @@ async function guardarApariencia() {
   };
 
   /* Se guardan también en este navegador, por si falta correr el SQL */
-  const a = ajustes();
-  a.nombre = datos.negocio_nombre;
-  a.ciudad = datos.negocio_ciudad;
-  a.telefono = datos.negocio_telefono;
-  a.whatsapp = datos.negocio_whatsapp;
-  a.instagram = datos.negocio_instagram;
-  localStorage.setItem('atenas_ajustes', JSON.stringify(a));
+  localStorage.setItem('atenas_ajustes', JSON.stringify({
+    nombre: datos.negocio_nombre,
+    ciudad: datos.negocio_ciudad,
+    telefono: datos.negocio_telefono,
+    whatsapp: datos.negocio_whatsapp,
+    instagram: datos.negocio_instagram
+  }));
 
   localStorage.setItem('atenas_apariencia', JSON.stringify(datos));
 
@@ -1770,7 +1733,7 @@ async function guardarLinks() {
 }
 
 /* ══════════════════════════════════════════════
-   FOTOS A CLOUDINARY (arrastrar y soltar)
+   FOTOS A GITHUB (arrastrar y soltar)
    ══════════════════════════════════════════════ */
 
 /* Muchos archivos llegan sin tipo MIME (fotos del iPhone, archivos
@@ -1785,11 +1748,8 @@ function esImagen(archivo) {
 function mensajeSubida(err) {
   const m = String((err && err.message) || err || '');
   console.error('[subida de foto]', err);
-  if (/upload preset|configur|github|token|owner|repo|GitHub|Unauthorized|401|403/i.test(m)) return 'Falta configurar la subida de fotos';
-  if (/imagen|image|mime/i.test(m)) return 'Ese archivo no es una imagen';
-  if (/failed to fetch|network|conexi|load failed/i.test(m)) return 'Revisa tu conexión a internet';
-  if (/too large|file size|mb/i.test(m)) return 'La foto pesa demasiado';
-  return 'No se pudo subir: ' + (m || 'error desconocido');
+  if (/failed to fetch|network|load failed/i.test(m)) return 'Revisa tu conexión a internet';
+  return m || 'No se pudo subir la foto';
 }
 
 /* Base64 por trozos: pasar un arreglo gigante a String.fromCharCode
@@ -1826,60 +1786,33 @@ async function prepararImagenParaSubir(archivo) {
   }
 }
 
-async function subirFotoAGithub(archivo) {
-  if (!esImagen(archivo)) throw new Error('El archivo no es una imagen');
+async function subirFotoAGithub(archivo, destino) {
+  if (!esImagen(archivo)) throw new Error('Ese archivo no es una imagen');
 
-  const a = ajustes();
-  const owner = (a.github && a.github.owner) || '';
-  const repo  = (a.github && a.github.repo)  || '';
-  const token = (a.github && a.github.token) || '';
-  const branch = (a.github && a.github.branch) || 'main';
-  const pathBase = (a.github && a.github.path) || 'imagenes';
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) throw new Error('Vuelve a iniciar sesión para subir la foto');
 
-  if (!owner || !repo || !token) {
-    throw new Error('Falta configurar GitHub (owner/repo/token) en Ajustes');
-  }
+  const imagen = await prepararImagenParaSubir(archivo);
+  if (imagen.size > 3 * 1024 * 1024) throw new Error('La foto supera los 3 MB');
 
-  const paraSubir = await prepararImagenParaSubir(archivo);
-
-  // Nombre único (evita el caché de jsDelivr al actualizar)
-  const ext = (paraSubir === archivo && archivo.name && archivo.name.split('.').pop()) || 'jpg';
-  const nombre = 'producto-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
-  const ruta = pathBase.replace(/^\/+|\/+$/g, '') + '/' + nombre;
-  const contenido = await paraSubir.arrayBuffer();
-  const base64 = bytesABase64(new Uint8Array(contenido));
-
-  const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${ruta}`, {
-    method: 'PUT',
+  const extension = imagen === archivo ? archivo.name.split('.').pop().toLowerCase() : 'jpg';
+  const content = bytesABase64(new Uint8Array(await imagen.arrayBuffer()));
+  const tipo = destino === 'ap-banner-url' ? 'banner' : destino === 'lk-fondo' ? 'fondo' : 'producto';
+  const res = await fetch('/api/subir-foto', {
+    method: 'POST',
     headers: {
-      'Authorization': 'Bearer ' + token,
-      'Accept': 'application/vnd.github+json',
+      Authorization: 'Bearer ' + session.access_token,
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({
-      message: 'Agregar foto ' + nombre,
-      content: base64,
-      branch: branch
-    })
+    body: JSON.stringify({ extension, content, tipo })
   });
 
-  if (!res.ok) {
-    let txt = '';
-    try { txt = await res.text(); } catch (e) {}
-    throw new Error('GitHub respondió ' + res.status + ' ' + txt.slice(0, 120));
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.url) {
+    throw new Error(data?.mensaje || 'El servicio de subida no está disponible');
   }
-
-  const data = await res.json();
-  const urlRaw = data && data.content && data.content.download_url;
-  if (urlRaw) {
-    // Mejor usar jsDelivr: https://cdn.jsdelivr.net/gh/owner/repo@branch/path
-    const jsd = `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${branch}/${ruta}`;
-    return jsd;
-  }
-  // fallback
-  return urlRaw || '';
+  return data.url;
 }
-
 
 function zonaDe(e) {
   let n = e.target;
@@ -1934,12 +1867,13 @@ function reflejarFotoProducto(url) {
 }
 
 function procesandoZona(zona, archivo) {
+  if (zona.classList.contains('subiendo')) return;
   const destino = zona.dataset.destino;
 
   pintarZona(zona, ''); /* sin texto: mientras sube solo se ve el brillo */
   zona.classList.add('subiendo');
 
-  subirFotoAGithub(archivo)
+  subirFotoAGithub(archivo, destino)
     .then(url => {
       /* Sin mensajes: aparece la foto nada más */
       pintarZona(zona, '');
@@ -1962,7 +1896,7 @@ function procesandoZona(zona, archivo) {
     .catch(err => {
       const mensaje = mensajeSubida(err);
       pintarZona(zona, mensaje, true);
-      aviso(mensaje, 'error');
+      aviso(esc(mensaje), 'error');
     })
     .finally(() => zona.classList.remove('subiendo'));
 }

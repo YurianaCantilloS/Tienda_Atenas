@@ -66,7 +66,7 @@ La clave está en **Origen**:
 - **Externo** → aparece en la página y **no suma inventario** en el ERP ← usa este
 - **Propio** → es del ERP
 
-Para la foto: **arrástrala** al recuadro morado y se sube sola a Cloudinary.
+Para la foto: **arrástrala** al recuadro morado y se guarda en el repositorio de fotos de GitHub.
 (Si ya la tienes subida, también puedes pegar el link y la ves al instante.)
 
 El **costo** y el **precio de venta** los escribes tú, a mano. El panel no
@@ -167,28 +167,26 @@ que un producto no aparezca, apaga el interruptor en vez de borrarlo.
 
 ---
 
-## 📷 Subir fotos arrastrándolas (Cloudinary)
+## 📷 Subir fotos desde el panel
 
-**Ya está configurado, no tienes que hacer nada.** Se copió tal cual de tu ERP:
+En **Ajustes → Apariencia**, elige o arrastra una imagen al recuadro del banner.
+Cuando aparezca en la vista previa, activa **Publicar el banner** y pulsa
+**Guardar**. Las fotos nuevas del banner y de los productos se guardan en
+`YurianaCantilloS/tienda-imagenes`, en la carpeta `imagenes` de la rama `main`.
 
-- Cloud name: `wf9vrurd`
-- Upload preset: `preset_productos`
+### Configuración en Vercel
 
-> Fuente: `Atenas Acounts/frontend/assets/js/app.js:56`
-
-### Cómo usarlo
-En **Crear producto** o en el banner de la página:
-- **Arrastra** la foto desde el computador y suéltala en el recuadro morado
-- (o haz clic en el recuadro para buscarla)
-- Se sube sola a Cloudinary y la foto aparece en el recuadro
-- Si ya había una foto, abajo aparece **Cambiar foto** para reemplazarla
-
-Los datos de Cloudinary **ya no se editan en el panel**: quedan fijos en
-`js/config.js`. Si algún día cambias el preset en el ERP, cambias esas dos
-líneas ahí.
-
-⚠️ **Nunca pongas tu API Secret en ninguna parte.** Con el preset "unsigned"
-no hace falta: solo el nombre.
+1. Revoca el token de GitHub que estaba en el código del panel. Crea un token
+   de acceso detallado con acceso solo a `tienda-imagenes` y permiso
+   **Contents → Read and write**.
+2. En **Settings → Environment Variables** del proyecto de Vercel, guarda el
+   token nuevo como `GITHUB_IMAGES_TOKEN`. En `ATENAS_UPLOAD_USER_IDS` guarda
+   el UUID de tu usuario del panel, que puedes copiar en **Supabase →
+   Authentication → Users**. Para varios administradores, separa los UUID con
+   comas.
+3. Despliega esta versión con esas variables. Abre el panel con tu cuenta y
+   sube una foto para verificar que se guarda en GitHub y aparece en la vista
+   previa.
 
 ---
 
