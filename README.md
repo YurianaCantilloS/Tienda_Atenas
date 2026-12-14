@@ -1,5 +1,49 @@
 # Atenas Style Shop — Tienda en línea
 
+Tienda web de Atenas Style Shop con catálogo, carrito, pedidos por WhatsApp y un panel de administración respaldado por Supabase.
+
+## Vista previa
+
+![Atenas Style Shop — Catálogo de productos con datos de ejemplo](vista-previa.svg)
+
+Vista ilustrada del software basada en su interfaz, con datos de ejemplo.
+
+[Ver proyecto en línea](https://tienda-atenas.vercel.app)
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+  Cliente --> Tienda[Catálogo y carrito]
+  Equipo --> Admin[Panel de administración]
+  Tienda --> BD[(Supabase)]
+  Admin --> BD
+  Admin --> API[Función de fotos]
+  API --> Repo[Repositorio de imágenes]
+  Tienda --> WA[WhatsApp]
+```
+
+### Puesta en marcha y API
+
+Sirve la raíz con `python3 -m http.server 8000` y abre `http://localhost:8000/tienda.html`. Para probar datos y pedidos, usa una instancia de Supabase de prueba. [vercel.json](vercel.json) configura las entradas de tienda, administración y enlaces.
+
+| Método | Ruta | Acceso | Uso |
+| --- | --- | --- | --- |
+| POST | `/api/subir-foto` | Sesión de Supabase y usuario autorizado | Guarda una foto de banner, producto o fondo. |
+
+La función [subir-foto.mjs](api/subir-foto.mjs) requiere `GITHUB_IMAGES_TOKEN` y `ATENAS_UPLOAD_USER_IDS` en el servidor. Recibe `tipo`, `extension` y `content` en Base64. Devuelve una `url` al completar la escritura. Prueba en un destino dedicado.
+
+```mermaid
+sequenceDiagram
+  actor U as Cliente
+  participant T as Tienda
+  participant W as WhatsApp
+  U->>T: Seleccionar productos
+  T-->>U: Mostrar carrito y datos del pedido
+  U->>T: Confirmar datos
+  T-->>W: Abrir el pedido para enviarlo
+```
+
 ## Cómo agregar/editar cosas tú misma (sin pedirme código)
 
 ### 🖼️ Cambiar el banner del hero
