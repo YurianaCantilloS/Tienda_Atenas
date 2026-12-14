@@ -4,9 +4,9 @@ Tienda web de Atenas Style Shop con catálogo, carrito, pedidos por WhatsApp y u
 
 ## Vista previa
 
-![Atenas Style Shop — Catálogo de productos con datos de ejemplo](vista-previa.svg)
+![Portada y catálogo de Atenas Style Shop con productos de prueba](vista-real.png)
 
-Vista ilustrada del software basada en su interfaz, con datos de ejemplo.
+Captura de la interfaz en ejecución con datos de demostración.
 
 [Ver proyecto en línea](https://tienda-atenas.vercel.app)
 
