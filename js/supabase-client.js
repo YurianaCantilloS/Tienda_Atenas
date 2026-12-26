@@ -10,6 +10,19 @@
    ALTER TABLE productos ADD COLUMN categoria text;
    ============================================================ */
 
+/* Copia fija de la tienda (datos/respaldo-tienda.json). Solo se usa cuando
+   Supabase no responde, para que la tienda siga vendiendo. Cuando Supabase
+   vuelve, la tienda usa otra vez los datos reales sin cambiar nada. */
+let _respaldoTienda = null;
+function leerRespaldoTienda() {
+  if (!_respaldoTienda) {
+    _respaldoTienda = fetch('datos/respaldo-tienda.json')
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .catch(e => { console.error('No se pudo leer el respaldo de la tienda:', e); _respaldoTienda = null; return {}; });
+  }
+  return _respaldoTienda;
+}
+
 /* Columnas base (siempre existen) y las nuevas que llegan con
    sql/tematicas-y-nuevos.sql. Si esa migración todavía no se corrió,
    la consulta con "nuevo_ingreso" falla y se reintenta sin ella,
@@ -35,6 +48,8 @@ async function fetchProductos() {
 
   if (error) {
     console.error('Error cargando productos de Supabase:', error);
+    const { productos } = await leerRespaldoTienda();
+    if (productos && productos.length) return productos;
     showToast('No se pudieron cargar los productos', 'warn');
     return [];
   }
@@ -77,7 +92,7 @@ async function aplicarStockDePiezas(productos) {
 
 async function fetchBarrios() {
   const { data, error } = await sb.from('barrios_cartagena').select('*').order('nombre');
-  if (error) { console.error('Error cargando barrios:', error); return []; }
+  if (error) { console.error('Error cargando barrios:', error); return (await leerRespaldoTienda()).barrios || []; }
   return data || [];
 }
 async function fetchCiudades() {
@@ -85,7 +100,7 @@ async function fetchCiudades() {
     .from('ciudades_colombia')
     .select('nombre, departamento')
     .order('nombre');
-  if (error) { console.error('Error cargando ciudades:', error); return []; }
+  if (error) { console.error('Error cargando ciudades:', error); return (await leerRespaldoTienda()).ciudades || []; }
   return data || [];
 }
 

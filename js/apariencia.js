@@ -56,7 +56,8 @@ function aplicarApariencia(a){
 async function initApariencia(){
   try{
     if(typeof sb!=='undefined' && sb.from){
-      const {data}=await sb.from('configuracion').select('*').eq('id',1).maybeSingle();
+      let {data,error}=await sb.from('configuracion').select('*').eq('id',1).maybeSingle();
+      if(error && typeof leerRespaldoTienda==='function') data=(await leerRespaldoTienda()).configuracion;
       if(data) aplicarApariencia(data);
     }
   }catch(e){}

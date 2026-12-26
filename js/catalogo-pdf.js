@@ -53,7 +53,10 @@ function catCargarCuadrado(url, size) {
         resolve({ data: c.toDataURL('image/jpeg', 0.78) });
       } catch (e) { resolve(null); }
     };
-    img.onerror = () => resolve(null);
+    img.onerror = () => {
+      const alterna = typeof fotoAlterna === 'function' ? fotoAlterna(img.src) : null;
+      if (alterna) img.src = alterna; else resolve(null);
+    };
     img.src = url;
   });
 }
@@ -78,7 +81,10 @@ function catCargarPortada(url, ratio, maxW) {
         resolve({ data: c.toDataURL('image/jpeg', 0.85) });
       } catch (e) { resolve(null); }
     };
-    img.onerror = () => resolve(null);
+    img.onerror = () => {
+      const alterna = typeof fotoAlterna === 'function' ? fotoAlterna(img.src) : null;
+      if (alterna) img.src = alterna; else resolve(null);
+    };
     img.src = url;
   });
 }

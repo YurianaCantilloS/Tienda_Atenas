@@ -6,6 +6,21 @@ function formatCOP(n) {
   return '$' + Math.round(n).toLocaleString('es-CO');
 }
 
+/* jsDelivr deja de entregar fotos cuando el repositorio pasa de 50 MB (error 403).
+   Si una foto falla, se pide la misma directamente a GitHub. */
+function fotoAlterna(url) {
+  const m = /^https:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+\/[^/@]+)@([^/]+)\/(.+)$/.exec(url || '');
+  return m ? `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}` : null;
+}
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (!img || img.tagName !== 'IMG') return;
+  const alterna = fotoAlterna(img.src);
+  if (!alterna) return;
+  e.stopImmediatePropagation();
+  img.src = alterna;
+}, true);
+
 const TOAST_TIPOS = { check: 'check', ok: 'check', exito: 'check', cart: 'cart', warn: 'warn', error: 'error', sparkle: 'sparkle' };
 
 /* Iconos sólidos (rellenos) para las notificaciones, se ven más definidos */

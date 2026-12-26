@@ -21,12 +21,13 @@ let CATEGORIAS = [
    se quedan las de arriba y la tienda sigue funcionando. */
 async function cargarCategoriasTienda() {
   try {
-    const { data, error } = await sb.from('categorias')
+    let { data, error } = await sb.from('categorias')
       .select('valor, label, orden')
       .eq('activa', true)
       .order('orden', { ascending: true })
       .order('id', { ascending: true });
-    if (error || !data || !data.length) return;
+    if (error) data = (await leerRespaldoTienda()).categorias;
+    if (!data || !data.length) return;
     CATEGORIAS = [{ valor: 'todos', label: 'Todos' }]
       .concat(data.map(c => ({ valor: c.valor, label: c.label || c.valor })));
     renderFiltros();
